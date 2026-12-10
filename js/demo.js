@@ -1,0 +1,23 @@
+// Sample data with the same shape as public.app_activity(), for demo mode and tests.
+export function DEMO(now) {
+  const t = (h) => (h == null ? null : new Date(now - h * 3600000).toISOString());
+  return {
+    generated_at: t(0),
+    apps: [
+      { key: 'krarim', users: [{ name: 'Nicolai', last_seen: t(30) }, { name: 'Sisse', last_seen: t(31) }],
+        stats: { events_total: 4, events_7d: 0, items_total: 0, items_7d: 0, items_done_7d: 0, responses_7d: 0, changes_24h: 0 }, last_activity: t(380) },
+      { key: 'kririm', users: [{ name: 'Michaella', last_seen: t(5) }, { name: 'Christian', last_seen: t(31) }],
+        stats: { events_total: 5, events_7d: 1, items_total: 11, items_7d: 2, items_done_7d: 3, responses_7d: 0, changes_24h: 2 }, last_activity: t(6) },
+      { key: 'rimmens', users: [{ name: 'Nicolai', last_seen: t(10) }, { name: 'Joan', last_seen: t(48) }, { name: 'Anders', last_seen: t(250) }],
+        stats: { events_total: 9, events_7d: 0, items_total: 0, items_7d: 0, items_done_7d: 0, responses_7d: 15, changes_24h: 0 }, last_activity: t(51) },
+      { key: 'rimbak', users: [{ name: 'Anders', last_seen: t(25) }, { name: 'Tom', last_seen: null }],
+        stats: { events_total: 3, events_7d: 0, responses_7d: 3, changes_24h: 0 }, last_activity: t(90) },
+      { key: 'amr', users: [{ name: 'Anders', last_seen: t(25) }],
+        stats: { jobs: 9, entries_total: 8, entries_7d: 8, changes_24h: 1 }, last_activity: t(3) },
+      { key: 'automater', users: [{ name: 'Onterra', last_seen: t(53) }],
+        stats: { visits_total: 23, products_active: 89 }, last_activity: null },
+      { key: 'ntraening', users: [{ name: 'Nicolai', last_seen: t(30) }],
+        stats: { saves_7d: 1 }, last_activity: t(150) },
+    ],
+  };
+}

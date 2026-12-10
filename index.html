@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>App Dashboard</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>App Dashboard</h1>
+  <div>
+    <button id="refresh" type="button" title="Opdater">↻</button>
+    <button id="logout" type="button" hidden>Log ud</button>
+  </div>
+</header>
+<p id="status" class="status" role="status"></p>
+
+<form id="login" hidden>
+  <label>Navn <input id="name" autocomplete="username" value="Christian" required></label>
+  <label>Adgangskode <input id="pw" type="password" autocomplete="current-password" required></label>
+  <button type="submit">Log ind</button>
+  <p id="err" class="err" role="alert"></p>
+  <p class="hint">Samme login som Rimbak.</p>
+</form>
+
+<main id="dash" hidden></main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
