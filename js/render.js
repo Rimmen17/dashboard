@@ -14,6 +14,9 @@ const STAT_LABELS = {
   visits_total: 'besøg i alt',
   products_active: 'aktive varer',
   saves_7d: 'gemt 7 d',
+  drinks_total: 'drinks i alt',
+  drinks_new_7d: 'nye drinks 7 d',
+  drinks_changed_7d: 'ændrede drinks 7 d',
 };
 
 export function esc(s) {
@@ -50,10 +53,11 @@ function card(app, meta, now) {
     .map(([k, v]) => `<div class="stat"><b>${esc(v ?? 0)}</b><span>${esc(STAT_LABELS[k])}</span></div>`).join('');
   const users = (app.users || []).map((u) =>
     `<li class="${heat(u.last_seen, now)}"><span>${esc(u.name)}</span><time>${esc(ago(u.last_seen, now))}</time></li>`).join('');
+  if (app.error) return `<article class="card cold"><header><h2><a href="${esc(meta.url)}" target="_blank" rel="noopener">${esc(meta.name)}</a></h2></header><p class="sub">Kunne ikke hente data lige nu.</p></article>`;
   return `<article class="card ${heat(latest, now)}">
   <header><h2><a href="${esc(meta.url)}" target="_blank" rel="noopener">${esc(meta.name)}</a></h2>
   <span class="pill">${esc(ago(latest, now))}</span></header>
-  <p class="sub">Sidste ændring: ${esc(app.last_activity ? ago(app.last_activity, now) : 'ikke målt')} · ${(app.users || []).length} bruger${(app.users || []).length === 1 ? '' : 'e'}</p>
+  <p class="sub">Sidste ændring: ${esc(app.last_activity ? ago(app.last_activity, now) : 'ikke målt')} · ${(app.users || []).length} bruger${(app.users || []).length === 1 ? '' : 'e'}${app.last_change_by ? ` · sidst ændret af ${esc(app.last_change_by)}` : ''}</p>
   <div class="stats">${stats}</div>
   <details><summary>Brugere</summary><ul class="users">${users || '<li>Ingen</li>'}</ul></details>
 </article>`;

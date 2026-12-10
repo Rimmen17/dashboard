@@ -45,6 +45,15 @@ test('names are escaped', () => {
   assert.ok(!html.includes('<b>x</b>') && html.includes('&lt;b&gt;x&lt;/b&gt;'));
 });
 
+test('zwei card shows who changed last, and a failed fetch shows a note', () => {
+  const html = renderDashboard(DEMO(NOW), APPS, UNCONNECTED, NOW);
+  assert.ok(html.includes('sidst ændret af Alex'));
+  assert.ok(html.includes('41</b><span>drinks i alt'));
+  assert.ok(!UNCONNECTED.some((u) => u.name.startsWith('Zwei')));
+  const bad = renderDashboard({ apps: [{ key: 'zwei', users: [], stats: {}, error: true }] }, APPS, [], NOW);
+  assert.ok(bad.includes('Kunne ikke hente data'));
+});
+
 test('unknown app keys are skipped', () => {
   const html = renderDashboard({ apps: [{ key: 'nope', users: [], stats: {} }] }, APPS, [], NOW);
   assert.ok(html.includes('0/0'));

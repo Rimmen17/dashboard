@@ -16,6 +16,8 @@ export function DEMO(now) {
         stats: { jobs: 9, entries_total: 8, entries_7d: 8, changes_24h: 1 }, last_activity: t(3) },
       { key: 'automater', users: [{ name: 'Onterra', last_seen: t(53) }],
         stats: { visits_total: 23, products_active: 89 }, last_activity: null },
+      { key: 'zwei', users: [{ name: 'Zwei (fælles konto, alle ansatte)', last_seen: t(12) }, { name: 'Alex', last_seen: t(70) }],
+        stats: { drinks_total: 41, drinks_new_7d: 0, drinks_changed_7d: 1, changes_24h: 0 }, last_activity: t(70), last_change_by: 'Alex' },
       { key: 'ntraening', users: [{ name: 'Nicolai', last_seen: t(30) }],
         stats: { saves_7d: 1 }, last_activity: t(150) },
     ],

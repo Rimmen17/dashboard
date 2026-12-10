@@ -30,12 +30,32 @@ async function load() {
       const { data: d, error } = await (await client()).rpc('app_activity');
       if (error) throw error;
       data = d;
+      data.apps = data.apps.concat(await zweiApps());
     }
     $('dash').innerHTML = renderDashboard(data, APPS, UNCONNECTED);
     $('status').textContent = demo ? 'Demo-data' : '';
   } catch (e) {
     if (e && e.code === '42501') { $('status').textContent = 'Denne konto har ikke adgang.'; await logout(); return; }
     $('status').textContent = 'Kunne ikke hente: ' + (e?.message || e);
+  }
+}
+
+// Zwei is a separate project: fetch the bridge key from Krarim, then ask Zwei. A Zwei failure
+// shows as a note in the card list instead of breaking the whole dashboard.
+async function zweiApps() {
+  try {
+    const { data: key, error } = await (await client()).rpc('zwei_key');
+    if (error) throw error;
+    const r = await fetch(`${config.zwei.url}/rest/v1/rpc/zwei_activity`, {
+      method: 'POST',
+      headers: { apikey: config.zwei.anonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_key: key }),
+    });
+    if (!r.ok) throw new Error('Zwei svarede ' + r.status);
+    return (await r.json()).apps || [];
+  } catch (e) {
+    console.warn('Zwei', e);
+    return [{ key: 'zwei', users: [], stats: {}, last_activity: null, error: true }];
   }
 }
 
