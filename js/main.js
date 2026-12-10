@@ -68,7 +68,7 @@ function start() {
 
 async function logout() {
   clearInterval(timer);
-  if (sb) await sb.auth.signOut();
+  if (sb) await sb.auth.signOut({ scope: 'local' }); // only this device: the same login is Christian's Rimbak app
   show('login');
 }
 

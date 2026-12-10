@@ -1,6 +1,7 @@
 -- App Dashboard: one read-only function that summarises usage of every app in the Krarim project.
 -- Only Christian's three accounts may call it. Returns names, counts and timestamps only:
 -- no titles, notes, amounts or photos.
+-- "Last seen" comes from dashboard_private.last_seen_at() (supabase/last-seen.sql, run that first).
 -- One transaction: all or nothing.
 begin;
 
@@ -31,7 +32,7 @@ begin
           'key', s.space,
           'users', (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'last_seen', ls.t) order by ls.t desc nulls last), '[]')
                     from public.profiles p
-                    left join lateral (select max(greatest(se.refreshed_at, se.updated_at)) t from auth.sessions se where se.user_id = p.id) ls on true
+                    left join lateral (select dashboard_private.last_seen_at(p.id) t) ls on true
                     where p.space = s.space),
           'stats', jsonb_build_object(
             'events_total', (select count(*) from public.events e where e.space = s.space),
@@ -55,7 +56,7 @@ begin
         'key', 'rimbak',
         'users', (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'last_seen', ls.t) order by ls.t desc nulls last), '[]')
                   from rimbak.profiles p
-                  left join lateral (select max(greatest(se.refreshed_at, se.updated_at)) t from auth.sessions se where se.user_id = p.id) ls on true),
+                  left join lateral (select dashboard_private.last_seen_at(p.id) t) ls on true),
         'stats', jsonb_build_object(
           'events_total', (select count(*) from rimbak.events),
           'events_7d', (select count(*) from rimbak.events where created_at >= w),
@@ -69,7 +70,7 @@ begin
         'key', 'amr',
         'users', (select coalesce(jsonb_agg(jsonb_build_object('name', initcap(split_part(u.email, '@', 1)), 'last_seen', ls.t)), '[]')
                   from public.amr_members m join auth.users u on u.id = m.user_id
-                  left join lateral (select max(greatest(se.refreshed_at, se.updated_at)) t from auth.sessions se where se.user_id = m.user_id) ls on true),
+                  left join lateral (select dashboard_private.last_seen_at(m.user_id) t) ls on true),
         'stats', jsonb_build_object(
           'jobs', (select count(*) from public.amr_jobs),
           'entries_total', (select count(*) from public.amr_entries),
@@ -83,7 +84,7 @@ begin
         'key', 'automater',
         'users', (select coalesce(jsonb_agg(jsonb_build_object('name', initcap(split_part(u.email, '@', 1)), 'last_seen', ls.t)), '[]')
                   from public.automat_admins a join auth.users u on u.id = a.user_id
-                  left join lateral (select max(greatest(se.refreshed_at, se.updated_at)) t from auth.sessions se where se.user_id = a.user_id) ls on true),
+                  left join lateral (select dashboard_private.last_seen_at(a.user_id) t) ls on true),
         'stats', jsonb_build_object(
           'visits_total', (select max(count) from public.automat_visit_counter),
           'products_active', (select count(*) from public.automat_products where active)
@@ -95,7 +96,7 @@ begin
         'key', 'ntraening',
         'users', (select coalesce(jsonb_agg(jsonb_build_object('name', initcap(split_part(u.email, '@', 1)), 'last_seen', greatest(t.updated_at, ls.t))), '[]')
                   from public.training_state t join auth.users u on u.id = t.owner
-                  left join lateral (select max(greatest(se.refreshed_at, se.updated_at)) t from auth.sessions se where se.user_id = t.owner) ls on true),
+                  left join lateral (select dashboard_private.last_seen_at(t.owner) t) ls on true),
         'stats', jsonb_build_object('saves_7d', (select count(*) from public.training_state where updated_at >= w)),
         'last_activity', (select max(updated_at) from public.training_state)
       )
