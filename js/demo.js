@@ -33,7 +33,7 @@ export function DEMO_SERVER(now) {
     data: {
       state: 'online', started_at: s - 8000, restarts: 0,
       players: { online: 2, max: 20, names: ['Christian', 'Hammerfall'] },
-      tick: { ms: 24.6, p95: 48.1, tps: 20, at: s - 120 },
+      tick: { ms: 24.6, p95: 48.1, tps: 20, at: s - 120, slow: 0 },
       ram: { total: 16184078336, free: 5816709120 },
       disk: { used: 17174499328, free: 1847571501056 },
       machine_up_s: 8060, playit: 'running',

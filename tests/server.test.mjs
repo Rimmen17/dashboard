@@ -31,7 +31,11 @@ test('other states show no players or lag', () => {
 
 test('problems are marked', () => {
   const count = (d) => (renderServer(make(d)).match(/alert/g) || []).length;
-  assert.equal(count({ tick: { tps: 12.5, ms: 80, p95: 120, at: NOW / 1000 } }), 2);
+  const slow = (n) => ({ tick: { tps: 13.2, ms: 75.7, p95: 268.9, at: NOW / 1000, slow: n } });
+  assert.equal(count(slow(1)), 0);
+  assert.ok(renderServer(make(slow(1))).includes('kort hak'));
+  assert.equal(count(slow(2)), 2);
+  assert.ok(!renderServer(make(slow(2))).includes('kort hak'));
   assert.equal(count({ playit: 'unknown' }), 1);
   assert.equal(count({ backup: { state: 'failed', at: null } }), 1);
   assert.equal(count({ backup: { state: 'missing', at: 1798270776, bytes: 1 } }), 1);

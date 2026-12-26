@@ -16,6 +16,17 @@ KEY = HOME / '.config/craftoria-status/key'
 TICK_CACHE = RUN / 'craftoria-status-tick.json'
 LOG = HOME / 'craftoria/logs/latest.log'
 TICK_EVERY = 290  # seconds: each measurement adds lines to the Minecraft log
+SLOW_MS = 50      # above this the server cannot hold 20 ticks per second
+SLOW_EVERY = 50   # after a slow reading, measure again on the next run
+
+
+def wait(old):
+    return SLOW_EVERY if old['ms'] > SLOW_MS else TICK_EVERY
+
+
+def count_slow(new, old):
+    """Slow readings in a row. One alone is usually just somebody logging in."""
+    return (old or {}).get('slow', 0) + 1 if new['ms'] > SLOW_MS else 0
 
 
 def run(*cmd):
@@ -76,7 +87,7 @@ def parse_tick(text):
 
 
 def tick(started):
-    """Lag measurement at most every 5 minutes. Only call while Minecraft is answering:
+    """Lag measurement every 5 minutes, every minute while slow. Only call while Minecraft is answering:
     writing to the console pipe of a stopped server would start it again."""
     try:
         old = json.loads(TICK_CACHE.read_text())
@@ -84,7 +95,7 @@ def tick(started):
             old = None  # measured before the latest restart
     except (OSError, ValueError, KeyError):
         old = None
-    if old and time.time() - old['at'] < TICK_EVERY:
+    if old and time.time() - old['at'] < wait(old):
         return old
     try:
         pos = LOG.stat().st_size
@@ -101,6 +112,7 @@ def tick(started):
                 new = parse_tick(f.read().decode('utf-8', 'replace'))
             if new:
                 new['at'] = int(time.time())
+                new['slow'] = count_slow(new, old)
                 TICK_CACHE.write_text(json.dumps(new))
                 return new
     except OSError:

@@ -66,18 +66,21 @@ export function renderServer(status) {
   const hidden = (p.online || 0) - (p.names || []).length;
   const who = !online ? '' : p.online ? names + (hidden > 0 ? `${names ? ' og ' : ''}${hidden} uden navn` : '') : 'Ingen på lige nu';
   const t = online ? d.tick : null;
+  // One slow reading is a hiccup (somebody logging in); two in a row is real lag.
+  const lag = t?.slow >= 2 ? 'alert' : '';
+  const hiccup = t?.slow === 1 ? ', kort hak, måles igen om lidt' : '';
   const facts = [
     d.started_at && (online || d.state === 'starting') ? `Minecraft har kørt i ${span(now / 1000 - d.started_at)}` : '',
     `Maskinen har været tændt i ${span((d.machine_up_s || 0) + (now - seen) / 1000)}`,
     d.restarts ? `Minecraft er genstartet af sig selv ${d.restarts} gang${d.restarts === 1 ? '' : 'e'}` : '',
     backup,
-    t ? `Lag målt ${clock(t.at * 1000, now)}` : '',
+    t ? `Lag målt ${clock(t.at * 1000, now)}${hiccup}` : '',
   ].filter(Boolean);
   return shell(cls, text, `
   ${who ? `<p class="who">${esc(who)}</p>` : ''}
   <div class="stats">
     ${online ? stat(`${p.online || 0}/${p.max || 0}`, 'spillere') : ''}
-    ${t ? stat(num(t.tps, 1), 'TPS (20 er bedst)', t.tps < 19 ? 'alert' : '') + stat(`${num(t.ms, 1)} ms`, 'pr. tick (under 50)', t.ms > 50 ? 'alert' : '') : ''}
+    ${t ? stat(num(t.tps, 1), 'TPS (20 er bedst)', lag) + stat(`${num(t.ms, 1)} ms`, 'pr. tick (under 50)', lag) : ''}
     ${stat(`${gb(d.ram.free)} GB`, 'RAM fri', d.ram.free < 2 ** 30 ? 'alert' : '')}
     ${stat(`${num(100 * d.disk.used / (d.disk.used + d.disk.free))} %`, 'disk brugt', d.disk.free < 50 * 2 ** 30 ? 'alert' : '')}
     ${stat(d.playit === 'running' ? 'Kører' : 'Nede', 'playit', d.playit === 'running' ? '' : 'alert')}
