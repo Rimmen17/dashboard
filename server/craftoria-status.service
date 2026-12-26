@@ -1,0 +1,10 @@
+[Unit]
+Description=Send Craftoria status to the App Dashboard
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/bin/craftoria-status.py
+Nice=10
+TimeoutStartSec=50
+# Only warnings and errors in the journal, not two lines every minute.
+LogLevelMax=warning

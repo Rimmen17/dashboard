@@ -1,6 +1,7 @@
 import { config, APPS, UNCONNECTED } from './config.js';
 import { renderDashboard, esc } from './render.js';
-import { DEMO } from './demo.js';
+import { renderServer } from './server.js';
+import { DEMO, DEMO_SERVER } from './demo.js';
 
 const $ = (id) => document.getElementById(id);
 const demo = !config.supabaseUrl || new URLSearchParams(location.search).has('demo');
@@ -23,21 +24,31 @@ function show(view) {
 async function load() {
   $('status').textContent = 'Henter…';
   try {
-    let data;
+    let data, server;
     if (demo) {
       data = DEMO(Date.now());
+      server = DEMO_SERVER(Date.now());
     } else {
-      const { data: d, error } = await (await client()).rpc('app_activity');
-      if (error) throw error;
-      data = d;
-      data.apps = data.apps.concat(await zweiApps());
+      const c = await client();
+      const [activity, zwei, craftoria] = await Promise.all([c.rpc('app_activity'), zweiApps(), craftoriaStatus()]);
+      if (activity.error) throw activity.error;
+      data = activity.data;
+      data.apps = data.apps.concat(zwei);
+      server = craftoria;
     }
-    $('dash').innerHTML = renderDashboard(data, APPS, UNCONNECTED);
+    $('dash').innerHTML = renderServer(server) + renderDashboard(data, APPS, UNCONNECTED);
     $('status').textContent = demo ? 'Demo-data' : '';
   } catch (e) {
     if (e && e.code === '42501') { $('status').textContent = 'Denne konto har ikke adgang.'; await logout(); return; }
     $('status').textContent = 'Kunne ikke hente: ' + (e?.message || e);
   }
+}
+
+// A failure here shows on the server card only, the rest of the dashboard still loads.
+async function craftoriaStatus() {
+  const { data, error } = await (await client()).rpc('craftoria_status');
+  if (error) { console.warn('Craftoria', error); return { error: true }; }
+  return data;
 }
 
 // Zwei is a separate project: fetch the bridge key from Krarim, then ask Zwei. A Zwei failure

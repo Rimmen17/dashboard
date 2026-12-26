@@ -23,3 +23,21 @@ export function DEMO(now) {
     ],
   };
 }
+
+// Same shape as public.craftoria_status().
+export function DEMO_SERVER(now) {
+  const s = Math.floor(now / 1000);
+  return {
+    now: new Date(now).toISOString(),
+    reported_at: new Date(now - 20000).toISOString(),
+    data: {
+      state: 'online', started_at: s - 8000, restarts: 0,
+      players: { online: 2, max: 20, names: ['Christian', 'Hammerfall'] },
+      tick: { ms: 24.6, p95: 48.1, tps: 20, at: s - 120 },
+      ram: { total: 16184078336, free: 5816709120 },
+      disk: { used: 17174499328, free: 1847571501056 },
+      machine_up_s: 8060, playit: 'running',
+      backup: { state: 'ok', at: s - 5000, bytes: 3551160320, count: 1 },
+    },
+  };
+}
