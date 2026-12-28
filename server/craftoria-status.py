@@ -5,7 +5,8 @@ Outgoing only: nothing listens here and nothing on the dashboard can control the
 The key is read from ~/.config/craftoria-status/key and is only good for overwriting one row.
 Run with --print to show the report without sending it.
 """
-import json, os, re, socket, struct, subprocess, sys, time, urllib.request
+import gzip, json, os, re, socket, struct, subprocess, sys, time, urllib.request
+from datetime import datetime
 from pathlib import Path
 
 URL = 'https://rdabjsryzearizqbafpu.supabase.co/rest/v1/rpc/craftoria_report'
@@ -18,6 +19,10 @@ LOG = HOME / 'craftoria/logs/latest.log'
 TICK_EVERY = 290  # seconds: each measurement adds lines to the Minecraft log
 SLOW_MS = 50      # above this the server cannot hold 20 ticks per second
 SLOW_EVERY = 50   # after a slow reading, measure again on the next run
+VISITS = HOME / '.local/state/craftoria-status/visits.json'
+VISIT_GAP = 300   # back within 5 minutes counts as the same visit
+VISITS_SENT = 20  # the database refuses reports over 4000 characters
+VISITS_KEPT = 500
 
 
 def wait(old):
@@ -137,6 +142,84 @@ def backup():
             'bytes': newest.st_size if newest else None, 'count': len(files)}
 
 
+LINE_TIME = re.compile(r'\[(\d\d[A-Z][a-z]{2}\d{4} \d\d:\d\d:\d\d\.\d+)\] ')
+# The whole line must match, so a chat message cannot pass for a visit.
+VISIT = re.compile(r'\[[^\]]+\] \[Server thread/INFO\] \[net\.minecraft\.server\.MinecraftServer/\]: '
+                   r'(\w{1,16})(?: \(formerly known as \w{1,16}\))? (joined|left) the game\n')
+
+
+def log_time(raw):
+    return datetime.strptime(raw, '%d%b%Y %H:%M:%S.%f').timestamp()
+
+
+def scan_visits(lines, st):
+    """Adds the joins and leaves in lines to st. Lines already read earlier are skipped by their time."""
+    last = None
+    for line in lines:
+        m = LINE_TIME.match(line)
+        if not m:
+            continue
+        boot = 'ModLauncher running' in line
+        v = None if boot else VISIT.fullmatch(line)
+        if boot or v:
+            at = log_time(m[1])
+            if at > st['seen']:
+                st['seen'] = at
+                here = [x for x in st['visits'] if x['out'] is None]
+                if boot:  # nobody is logged as leaving in a crash: they left when the old log went quiet
+                    end = log_time(last) if last else st['last']
+                    for x in here:
+                        x['out'] = int(max(x['in'], min(end, at)))
+                else:
+                    mine = [x for x in st['visits'] if x['n'] == v[1]][-1:]
+                    if v[2] == 'left':
+                        if mine and mine[0]['out'] is None:
+                            mine[0]['out'] = int(at)
+                    elif mine and (mine[0]['out'] is None or at - mine[0]['out'] < VISIT_GAP):
+                        mine[0]['out'] = None
+                    else:
+                        st['visits'].append({'n': v[1], 'in': int(at), 'out': None})
+        last = m[1]
+    if last:
+        st['last'] = log_time(last)
+
+
+def visits(empty, save=True):
+    """The latest visits, newest first. Kept in a file of our own, because Minecraft may delete old logs."""
+    now = time.time()
+    try:
+        st = json.loads(VISITS.read_text())
+    except (OSError, ValueError):
+        st = {'at': 0, 'seen': 0, 'last': 0, 'visits': []}
+    logs = [(p.stat().st_mtime, p) for p in LOG.parent.glob('20*.log.gz')]
+    for _, p in sorted(x for x in logs if x[0] > st['at'] - 120):
+        with gzip.open(p, 'rt', encoding='utf-8', errors='replace') as f:
+            scan_visits(f, st)
+    if LOG.exists():
+        with LOG.open(encoding='utf-8', errors='replace') as f:
+            scan_visits(f, st)
+    if empty:  # Minecraft itself says nobody is on; the 2 minutes spare somebody who just joined
+        for x in st['visits']:
+            if x['out'] is None and x['in'] < now - 120:
+                x['out'] = int(now)
+    st['at'] = now
+    st['visits'] = st['visits'][-VISITS_KEPT:]
+    if save:
+        VISITS.parent.mkdir(parents=True, exist_ok=True)
+        tmp = VISITS.with_suffix('.tmp')
+        tmp.write_text(json.dumps(st))
+        tmp.replace(VISITS)
+    return st['visits'][:-VISITS_SENT - 1:-1]
+
+
+def safe_visits(empty):
+    try:
+        return visits(empty, '--print' not in sys.argv)
+    except Exception as e:  # the visit list must never stop the status itself
+        print(f'<4>Visits not read: {e!r}', file=sys.stderr)
+        return []
+
+
 def report():
     svc = show('craftoria.service', 'ActiveState', 'ActiveEnterTimestamp', 'NRestarts')
     active = svc.get('ActiveState')
@@ -169,6 +252,7 @@ def report():
         'machine_up_s': int(float(Path('/proc/uptime').read_text().split()[0])),
         'playit': phase[1] if phase else 'unknown',
         'backup': backup(),
+        'visits': safe_visits(bool(pong) and not players.get('online')),
     }
 
 

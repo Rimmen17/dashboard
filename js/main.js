@@ -36,7 +36,9 @@ async function load() {
       data.apps = data.apps.concat(zwei);
       server = craftoria;
     }
+    const scrolled = $('visits')?.scrollTop || 0;
     $('dash').innerHTML = renderServer(server) + renderDashboard(data, APPS, UNCONNECTED);
+    if ($('visits')) $('visits').scrollTop = scrolled;
     $('status').textContent = demo ? 'Demo-data' : '';
   } catch (e) {
     if (e && e.code === '42501') { $('status').textContent = 'Denne konto har ikke adgang.'; await logout(); return; }

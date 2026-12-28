@@ -17,13 +17,13 @@ test('online shows players, lag and backup', () => {
 
 test('three missed reports mean no contact, never online', () => {
   assert.ok(renderServer(make({}, 170)).includes('Online'));
-  const h = renderServer(make({}, 200));
+  const h = renderServer(make({ visits: [] }, 200));
   assert.ok(h.includes('Ingen kontakt siden') && !h.includes('Online') && !h.includes('Hammerfall'));
 });
 
 test('other states show no players or lag', () => {
   for (const [state, text] of [['starting', 'Starter'], ['stopped', 'Stoppet'], ['hung', 'Svarer ikke'], ['crashed', 'Gået ned'], ['stopping', 'Lukker ned']]) {
-    const h = renderServer(make({ state, tick: null }));
+    const h = renderServer(make({ state, tick: null, visits: [] }));
     assert.ok(h.includes(text), state);
     assert.ok(!h.includes('TPS') && !h.includes('spillere'), state);
   }
@@ -55,4 +55,14 @@ test('span', () => {
   assert.equal(span(59), '0 min');
   assert.equal(span(3700), '1 t 1 min');
   assert.equal(span(90000), '1 d 1 t');
+});
+
+test('visit log', () => {
+  const at = NOW / 1000;
+  const visits = [{ n: '<b>', in: at - 600, out: null }, { n: 'Dratsy', in: at - 9000, out: at - 8000 }];
+  const h = renderServer(make({ visits }));
+  assert.ok(h.includes('Seneste spillere') && h.includes('inde nu') && h.includes('Dratsy') && h.includes('&lt;b&gt;') && !h.includes('<b>&'));
+  assert.ok(!renderServer(make({ visits }, 200)).includes('inde nu')); // no contact: nobody is claimed to be on
+  assert.ok(!renderServer(make({ visits: [] })).includes('Seneste spillere'));
+  assert.ok(!renderServer(make({ visits: undefined })).includes('Seneste spillere'));
 });

@@ -42,6 +42,20 @@ function shell(cls, pill, body) {
   return `<article class="card server ${cls}"><header><h2>Craftoria-serveren</h2><span class="pill">${esc(pill)}</span></header>${body}</article>`;
 }
 
+// The latest visits, newest first, in a small box that scrolls. main.js keeps the scroll position on refresh.
+function visitLog(visits, online) {
+  if (!visits?.length) return '';
+  const day = (s) => new Date(s * 1000).toLocaleDateString('da-DK', { day: 'numeric', month: 'short' });
+  const time = (s) => new Date(s * 1000).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' });
+  const row = (v) => {
+    const here = v.out == null && online;
+    const until = v.out != null ? time(v.out) : here ? 'inde nu' : '?';
+    return `<li${here ? ' class="hot"' : ''}><span>${esc(v.n)}</span><time>${esc(`${day(v.in)} kl. ${time(v.in)} - ${until}`)}</time></li>`;
+  };
+  return `<h3 class="log-title">Seneste spillere</h3>
+  <ul class="users log" id="visits" tabindex="0" aria-label="Seneste spillere">${visits.map(row).join('')}</ul>`;
+}
+
 // status: {now, reported_at, data}, null (never reported) or {error: true} (could not be fetched).
 export function renderServer(status) {
   if (status?.error) return shell('cold', 'Ukendt', '<p class="sub">Kunne ikke hente serverens status lige nu.</p>');
@@ -56,7 +70,7 @@ export function renderServer(status) {
   if ((now - seen) / 1000 > STALE_S) {
     return shell('bad', 'Ingen kontakt',
       `<p class="sub">Ingen kontakt siden ${esc(clock(seen, now))} (${esc(ago(status.reported_at, now))}). Maskinen er slukket, eller internettet er nede.</p>
-  <p class="sub">${esc(backup)}</p>`);
+  <p class="sub">${esc(backup)}</p>${visitLog(d.visits, false)}`);
   }
 
   const [text, cls] = STATES[d.state] || ['Ukendt', 'cold'];
@@ -86,5 +100,6 @@ export function renderServer(status) {
     ${stat(d.playit === 'running' ? 'Kører' : 'Nede', 'playit', d.playit === 'running' ? '' : 'alert')}
     ${stat(bText, 'backup', bCls)}
   </div>
-  <ul class="facts">${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`);
+  <ul class="facts">${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+  ${visitLog(d.visits, online)}`);
 }

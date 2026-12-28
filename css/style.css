@@ -52,3 +52,7 @@ details { margin-top: 8px; } summary { cursor: pointer; color: var(--muted); fon
 .stat.alert b { color: var(--bad); }
 .who { margin: 4px 0 0; }
 .facts { list-style: none; margin: 10px 0 0; padding: 0; color: var(--muted); font-size: .85rem; }
+.log-title { font-size: .85rem; margin: 10px 0 4px; }
+/* About four rows, the rest scrolls */
+.users.log { max-width: 420px; max-height: 116px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 4px 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }

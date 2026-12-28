@@ -38,6 +38,10 @@ export function DEMO_SERVER(now) {
       disk: { used: 17174499328, free: 1847571501056 },
       machine_up_s: 8060, playit: 'running',
       backup: { state: 'ok', at: s - 5000, bytes: 3551160320, count: 1 },
+      visits: [
+        { n: 'Christian', in: s - 3000, out: null }, { n: 'Hammerfall', in: s - 7000, out: null },
+        ...[1, 2, 3, 4, 5, 6].map((d) => ({ n: d % 2 ? 'Hammerfall' : 'Christian', in: s - d * 86400, out: s - d * 86400 + 4000 })),
+      ],
     },
   };
 }
