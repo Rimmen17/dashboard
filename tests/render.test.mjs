@@ -8,7 +8,7 @@ const NOW = Date.parse('2026-12-10T12:00:00Z');
 const h = (n) => new Date(NOW - n * 3600000).toISOString();
 
 test('ago', () => {
-  assert.equal(ago(null, NOW), 'aldrig');
+  assert.equal(ago(null, NOW), 'ikke målt endnu');
   assert.equal(ago(h(0.01), NOW), 'lige nu');
   assert.equal(ago(h(0.5), NOW), '30 min siden');
   assert.equal(ago(h(5), NOW), '5 t siden');

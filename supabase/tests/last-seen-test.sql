@@ -1,13 +1,12 @@
--- Test for last-seen.sql and activity.sql. Ends in an error on purpose, so everything is
+-- Test for last-seen.sql (the dashboard itself: app-seen-test.sql). Ends in an error on purpose, so everything is
 -- ROLLED BACK; the error message lists PASS/FAIL per check. Uses fake sessions only, inside
 -- the rolled-back run; no real session is touched.
 do $$
 declare
   nic uuid := (select id from auth.users where email = 'nicolai@familiekalender.example');
   alb uuid := (select id from auth.users where email = 'alberte@familiekalender.example');
-  chris uuid := (select id from auth.users where email = 'christian@familiekalender.example');
   sid uuid := gen_random_uuid();
-  t timestamptz; n int; j jsonb;
+  t timestamptz;
   res text := '';
 begin
   -- Backfill: Alberte has no session but logged in, so she has a time.
@@ -40,19 +39,6 @@ begin
     res := res || format(E'\nFAIL session still created when recording fails :: %s', sqlerrm);
   end;
   alter table dashboard_private.last_seen drop constraint test_block;
-
-  -- The dashboard: no Rimbak user who ever logged in shows as never seen.
-  perform set_config('role', 'authenticated', true);
-  perform set_config('request.jwt.claims', json_build_object('sub', chris, 'role', 'authenticated')::text, true);
-  j := public.app_activity();
-  perform set_config('role', 'postgres', true);
-  select count(*) into n
-  from jsonb_array_elements(j->'apps') a, jsonb_array_elements(a->'users') u
-  where a->>'key' = 'rimbak' and u->>'last_seen' is null
-    and (select last_sign_in_at from auth.users x join rimbak.profiles p on p.id = x.id where p.name = u->>'name') is not null;
-  res := res || format(E'\n%s no rimbak user who logged in shows never :: %s', case when n = 0 then 'PASS' else 'FAIL' end, n);
-  select count(*) into n from jsonb_array_elements(j->'apps') a where a->>'key' in ('rimbak','krarim','kririm','rimmens','amr','automater','ntraening');
-  res := res || format(E'\n%s dashboard still returns all 7 apps :: %s', case when n = 7 then 'PASS' else 'FAIL' end, n);
 
   -- Visitors cannot read the helper.
   perform set_config('role', 'anon', true);

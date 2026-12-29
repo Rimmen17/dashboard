@@ -23,9 +23,9 @@ export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// "lige nu", "12 min siden", "3 t siden", "2 d siden", or "aldrig".
+// "lige nu", "12 min siden", "3 t siden", "2 d siden", or "ikke målt endnu".
 export function ago(iso, now = Date.now()) {
-  if (!iso) return 'aldrig';
+  if (!iso) return 'ikke målt endnu';
   const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
   if (s < 90) return 'lige nu';
   if (s < 3600) return `${Math.round(s / 60)} min siden`;
@@ -81,5 +81,5 @@ export function renderDashboard(data, apps, unconnected, now = Date.now()) {
   const off = unconnected.map((u) => `<li><a href="${esc(u.url)}" target="_blank" rel="noopener">${esc(u.name)}</a> <span>${esc(u.why)}</span></li>`).join('');
   return summary + list.map((a) => card(a, apps[a.key], now)).join('') +
     `<section class="off"><h3>Ikke målt</h3><ul>${off}</ul></section>` +
-    `<p class="foot">Opdateret ${esc(new Date(data.generated_at || now).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' }))}. "Sidst set" er hvornår personens login sidst var aktivt.</p>`;
+    `<p class="foot">Opdateret ${esc(new Date(data.generated_at || now).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' }))}. "Sidst set" er hvornår personen sidst åbnede netop den app (målt pr. app siden 29.12.2026; på Zwei er det loginnet).</p>`;
 }

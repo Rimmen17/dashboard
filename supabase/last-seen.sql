@@ -2,7 +2,8 @@
 -- when their sessions are deleted (log out, revoked token). A trigger on auth.sessions records
 -- the time whenever a session is created or renewed (log in, app opened after a pause, and about
 -- hourly while in use). The trigger can never stop a log-in: any error inside it is ignored.
--- Run before activity.sql (which reads dashboard_private.last_seen_at). One transaction.
+-- Not shown on the dashboard any more: it is per login, not per app (see app-seen.sql). Still recorded.
+-- One transaction.
 begin;
 
 create schema if not exists dashboard_private;
